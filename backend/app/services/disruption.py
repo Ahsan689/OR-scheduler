@@ -43,7 +43,9 @@ def _duration(case: Case) -> int:
 
 
 def simulate_emergency_handling(session: Session) -> EmergencyResult:
-    config = replace(_solver_config(), time_limit_seconds=0.5)
+    # Deterministic (machine-independent) search budget, like run_simulation, so
+    # the published emergency figure reproduces exactly across machines.
+    config = replace(_solver_config(), deterministic_time=0.5)
     close = config.day_close_minutes
     turnover = config.turnover_minutes
 
