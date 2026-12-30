@@ -76,3 +76,13 @@ def test_optimized_cuts_idle_and_improves_on_time(session: Session) -> None:
     assert result.optimized.idle_minutes < result.baseline.idle_minutes
     assert result.optimized.on_time_rate > result.baseline.on_time_rate
     assert result.idle_reduction_pct > 0
+
+
+def test_optimized_result_is_deterministic(session: Session) -> None:
+    # The replay uses the solver's deterministic time budget, so re-running on
+    # the same data yields byte-identical headline figures (reproducible docs).
+    _seed(session)
+    first = run_simulation(session)
+    second = run_simulation(session)
+    assert first.optimized == second.optimized
+    assert first.baseline == second.baseline

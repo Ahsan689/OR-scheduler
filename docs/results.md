@@ -23,12 +23,12 @@ window.
 
 | Metric | Baseline | Optimized | Improvement |
 |---|---|---|---|
-| Overtime (year) | 1,485h | 1,174h | **+20.9%** |
-| On-time first starts | 81% | 100% | **+19.1 pts** |
-| Idle gaps (year) | 167h | 0h | **+100.0%** |
-| Cases / room / day | 5.16 | 4.62 | — |
+| Overtime (year) | 1,485h | 1,133h | **+23.7%** |
+| On-time first starts | 81% | 100% | **+19.0 pts** |
+| Idle gaps (year) | 166h | 0h | **+100.0%** |
+| Cases / room / day | 5.17 | 4.63 | — |
 
-Across **261** operating days and **897** room-days, with
+Across **261** operating days and **896** room-days, with
 **364** same-day cancellations/no-shows in the dataset.
 
 > The **overtime** and **on-time** figures are the robust headline: planning
@@ -53,7 +53,23 @@ both plans, so the difference is purely the scheduler's room choice.
 
 | Metric (emergency days) | Manual | Optimized | Improvement |
 |---|---|---|---|
-| Overtime | 569h | 524h | **+7.9%** |
+| Overtime | 569h | 516h | **+9.4%** |
+
+## Shared-equipment contention (what-if)
+
+A self-contained scenario where global optimization clearly pays off: most cases
+need a single shared unit (imaging/robot) used across rooms. Uncoordinated,
+room-by-room scheduling plans each room as if the unit were always free, so rooms
+collide over it and the loser waits — cascading delays. OR-Tools plans the shared
+unit globally and interleaves those cases. The optimizer is warm-started from the
+naive plan, so it can never do worse than it, and runs on a deterministic search
+budget, so these numbers reproduce exactly on any machine. Over 60
+simulated days (720 cases, 1 unit):
+
+| Metric | Uncoordinated | Optimized | Improvement |
+|---|---|---|---|
+| Idle | 650h | 452h | **+30.5%** |
+| Overtime | 529h | 384h | **+27.4%** |
 
 ## How to reproduce
 

@@ -27,7 +27,7 @@ estimates by **17%** (MAE 25.2 → 20.8 min):
 
 | Metric | Baseline | ORFlow | Change |
 |---|---|---|---|
-| Overtime (hours/year) | 1,485 | 1,174 | **−21%** |
+| Overtime (hours/year) | 1,485 | 1,133 | **−24%** |
 | On-time first-case starts | 81% | 100% | **+19 pts** |
 | Idle gaps (hours/year) | 166 | ~0 | **−100%** |
 | Cases per room per day | 5.2 | 4.6 | — |
@@ -37,7 +37,7 @@ late-start cascades); the idle figure is the optimized plan's potential.
 
 Isolating the **scheduler's own** contribution: on the 82 days with an add-on
 emergency, placing the on-call case in a room with slack (instead of the block
-surgeon's full room) cuts overtime on those days a further **8%** — a win
+surgeon's full room) cuts overtime on those days a further **9%** — a win
 attributable purely to OR-Tools' room assignment. Full method, charts, and
 honest limitations: [`docs/results.md`](docs/results.md).
 
