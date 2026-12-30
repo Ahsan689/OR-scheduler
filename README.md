@@ -45,6 +45,11 @@ baseline (**8/8**). The sweep uses a lighter per-day solver budget so a full-yea
 reduction — right at the 8-seed mean (20.9%), so it is not a special case.
 Reproduce: `python -m app.headline_robustness --seeds 1-8`.
 
+The **duration model's** edge is just as consistent: across those same 8 seeds it
+beats the surgeons' own estimates by **13.5–17.3%** (mean 15.2%, MAE 25.0 → 21.2
+min) and wins on **every** one (8/8) — the prediction gain isn't seed-specific
+either. Reproduce: `python -m app.headline_robustness --predictor --seeds 1-8`.
+
 Isolating the **scheduler's own** contribution: on the 82 days with an add-on
 emergency, placing the on-call case in a room with slack (instead of the block
 surgeon's full room) cuts overtime on those days a further **9%** — a win
