@@ -17,6 +17,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass, field
+from typing import cast
 
 from ortools.sat.python import cp_model
 
@@ -191,9 +192,11 @@ def solve_day(
         solver.parameters.max_time_in_seconds = config.time_limit_seconds
     status = solver.solve(model)
     # Compare as plain ints: ortools' typed stubs (shipped on Linux, not Windows)
-    # give the status enum and these constants different types, which mypy would
-    # otherwise flag as a non-overlapping comparison.
-    if int(status) not in (int(cp_model.OPTIMAL), int(cp_model.FEASIBLE)):
+    # type the status enum and these constants differently, which mypy would
+    # otherwise flag as a non-overlapping comparison. cast() is a no-op at runtime
+    # (the status enum itself is not SupportsInt under those stubs, so int() on it
+    # would not type-check).
+    if cast(int, status) not in (int(cp_model.OPTIMAL), int(cp_model.FEASIBLE)):
         raise InfeasibleScheduleError(
             f"no feasible schedule (solver status: {solver.status_name(status)})"
         )
