@@ -15,7 +15,9 @@ from __future__ import annotations
 
 import random
 from collections import defaultdict
-from dataclasses import dataclass
+from collections.abc import Sequence
+from dataclasses import dataclass, replace
+from statistics import fmean
 
 from app.services.solver import CaseInput, SolverConfig, evaluate, solve_day
 
@@ -185,4 +187,64 @@ def simulate_contention(config: ContentionConfig | None = None) -> ContentionRes
         optimized_idle_minutes=opt_idle,
         overtime_reduction_pct=reduction(base_ot, opt_ot),
         idle_reduction_pct=reduction(base_idle, opt_idle),
+    )
+
+
+@dataclass
+class ContentionRobustness:
+    """Spread of the coordination win across independent synthetic seeds.
+
+    A single scenario could be a lucky draw. Running the same experiment on many
+    seeds and reporting the range (not just a mean) shows the win is structural:
+    if the minimum reduction across seeds is still clearly positive, coordinating
+    the shared unit helps on every dataset, not just the showcased one.
+    """
+
+    seeds: int
+    idle_reduction_mean: float
+    idle_reduction_min: float
+    idle_reduction_max: float
+    overtime_reduction_mean: float
+    overtime_reduction_min: float
+    overtime_reduction_max: float
+    # Seeds on which the optimized plan's overtime is no worse than the baseline.
+    # The warm start guarantees this, so it should equal ``seeds`` -- a regression
+    # guard that the guarantee actually holds end to end.
+    seeds_not_worse: int
+
+
+def simulate_contention_robustness(
+    seeds: Sequence[int],
+    config: ContentionConfig | None = None,
+) -> ContentionRobustness:
+    """Replay the contention scenario once per seed and summarise the spread.
+
+    ``config`` is used for every seed with only its ``seed`` field replaced, so
+    the runs differ solely in the random draw. Use a lighter ``config`` (fewer
+    days, smaller search budget) here than for the headline figure: the point is
+    the *consistency* of the win across seeds, not a single precise number.
+    """
+    if not seeds:
+        raise ValueError("at least one seed is required")
+    base = config or ContentionConfig()
+
+    idle_reductions: list[float] = []
+    overtime_reductions: list[float] = []
+    not_worse = 0
+    for seed in seeds:
+        result = simulate_contention(replace(base, seed=seed))
+        idle_reductions.append(result.idle_reduction_pct)
+        overtime_reductions.append(result.overtime_reduction_pct)
+        if result.optimized_overtime_minutes <= result.baseline_overtime_minutes:
+            not_worse += 1
+
+    return ContentionRobustness(
+        seeds=len(seeds),
+        idle_reduction_mean=round(fmean(idle_reductions), 1),
+        idle_reduction_min=round(min(idle_reductions), 1),
+        idle_reduction_max=round(max(idle_reductions), 1),
+        overtime_reduction_mean=round(fmean(overtime_reductions), 1),
+        overtime_reduction_min=round(min(overtime_reductions), 1),
+        overtime_reduction_max=round(max(overtime_reductions), 1),
+        seeds_not_worse=not_worse,
     )

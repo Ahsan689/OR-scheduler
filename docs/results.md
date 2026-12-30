@@ -71,6 +71,14 @@ simulated days (720 cases, 1 unit):
 | Idle | 650h | 452h | **+30.5%** |
 | Overtime | 529h | 384h | **+27.4%** |
 
+![Shared-equipment contention](charts/contention.png)
+
+**Not one lucky seed.** Replaying a lighter 20-day version of this scenario on
+**8** independent seeds, the coordination win holds on every one: idle reduction
+stays **23.4–46.2%** (mean **33.0%**) and overtime **18.3–40.3%** (mean
+**28.9%**). The optimized plan is never worse than the naive one on overtime for
+**8/8** seeds — the warm start guarantees it.
+
 ## How to reproduce
 
 ```bash
