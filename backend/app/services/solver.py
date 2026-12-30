@@ -29,6 +29,9 @@ class CaseInput:
     # Pin this case to a specific room (e.g. an elective kept in its block room);
     # None lets the solver choose (e.g. an on-call emergency).
     fixed_room_index: int | None = None
+    # Scarce equipment this case needs (e.g. ("imaging",)); cases sharing a unit
+    # cannot exceed its capacity at the same time, across all rooms.
+    resources: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -41,6 +44,11 @@ class SolverConfig:
     weight_finish: int = 1
     random_seed: int = 42
     time_limit_seconds: float = 10.0
+    # Reproducible cutoff: CP-SAT "deterministic time" is independent of machine
+    # speed, so a fixed value yields the same truncated solution everywhere. When
+    # set it replaces the wall-clock limit above (used where results must be
+    # reproducible across machines, e.g. the published simulations).
+    deterministic_time: float | None = None
 
 
 @dataclass(frozen=True)
@@ -64,8 +72,19 @@ class InfeasibleScheduleError(Exception):
 
 
 def solve_day(
-    cases: list[CaseInput], num_rooms: int, config: SolverConfig | None = None
+    cases: list[CaseInput],
+    num_rooms: int,
+    config: SolverConfig | None = None,
+    equipment_capacity: dict[str, int] | None = None,
+    hint: dict[int, tuple[int, int]] | None = None,
 ) -> DaySchedule:
+    """Assign each case a room and start time, minimising the soft objective.
+
+    ``hint`` maps a case_id to a (room_index, start_minutes) warm start, e.g. a
+    known-feasible baseline. CP-SAT begins its search from it, so with a search
+    cutoff the returned schedule is never worse than the hint — the optimiser
+    can only improve on a plan it is handed.
+    """
     config = config or SolverConfig()
     if num_rooms < 1:
         raise InfeasibleScheduleError("at least one room is required")
@@ -124,6 +143,16 @@ def solve_day(
         if len(indices) > 1:
             model.add_no_overlap([real_intervals[i] for i in indices])
 
+    # Scarce equipment: cases sharing a unit cannot exceed its capacity at once.
+    by_resource: dict[str, list[cp_model.IntervalVar]] = defaultdict(list)
+    for i, case in enumerate(cases):
+        for name in case.resources:
+            by_resource[name].append(real_intervals[i])
+    for name, intervals in by_resource.items():
+        capacity = (equipment_capacity or {}).get(name, 1)
+        if len(intervals) > capacity:
+            model.add_cumulative(intervals, [1] * len(intervals), capacity)
+
     overtimes: list[cp_model.IntVar] = []
     for i in range(len(cases)):
         ot_var = model.new_int_var(0, horizon, f"ot_{i}")
@@ -142,10 +171,24 @@ def solve_day(
         + room_pref
     )
 
+    if hint:
+        index_by_id = {case.case_id: i for i, case in enumerate(cases)}
+        for case_id, (room_index, start_minutes) in hint.items():
+            idx = index_by_id.get(case_id)
+            if idx is None or not (0 <= room_index < num_rooms):
+                continue
+            model.add_hint(starts[idx], start_minutes)
+            for r in range(num_rooms):
+                model.add_hint(presence[(idx, r)], 1 if r == room_index else 0)
+
     solver = cp_model.CpSolver()
     solver.parameters.random_seed = config.random_seed
     solver.parameters.num_workers = 1  # deterministic
-    solver.parameters.max_time_in_seconds = config.time_limit_seconds
+    if config.deterministic_time is not None:
+        # Reproducible across machines regardless of CPU speed.
+        solver.parameters.max_deterministic_time = config.deterministic_time
+    else:
+        solver.parameters.max_time_in_seconds = config.time_limit_seconds
     status = solver.solve(model)
     if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
         raise InfeasibleScheduleError(

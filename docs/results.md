@@ -55,6 +55,22 @@ both plans, so the difference is purely the scheduler's room choice.
 |---|---|---|---|
 | Overtime | 569h | 524h | **+7.9%** |
 
+## Shared-equipment contention (what-if)
+
+A self-contained scenario where global optimization clearly pays off: most cases
+need a single shared unit (imaging/robot) used across rooms. Uncoordinated,
+room-by-room scheduling plans each room as if the unit were always free, so rooms
+collide over it and the loser waits — cascading delays. OR-Tools plans the shared
+unit globally and interleaves those cases. The optimizer is warm-started from the
+naive plan, so it can never do worse than it, and runs on a deterministic search
+budget, so these numbers reproduce exactly on any machine. Over 60 simulated days
+(720 cases, 1 unit):
+
+| Metric | Uncoordinated | Optimized | Improvement |
+|---|---|---|---|
+| Idle | 650h | 452h | **+30.5%** |
+| Overtime | 529h | 384h | **+27.4%** |
+
 ## How to reproduce
 
 ```bash
