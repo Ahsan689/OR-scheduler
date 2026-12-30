@@ -63,7 +63,7 @@ module = ["openpyxl.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
-module = ["sklearn.*", "joblib.*", "ortools.*", "matplotlib.*"]
+module = ["sklearn.*", "joblib.*", "ortools.*", "matplotlib.*", "orsim.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
