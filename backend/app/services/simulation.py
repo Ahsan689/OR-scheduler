@@ -71,14 +71,19 @@ class _Accumulator:
         )
 
 
-def run_simulation(session: Session) -> SimulationResult:
+def run_simulation(
+    session: Session, deterministic_time: float = 0.5
+) -> SimulationResult:
     settings = get_settings()
     # A good feasible plan is enough for the replay; proving optimality on every
     # day would make the full-year run needlessly slow. Use the solver's
     # *deterministic* time budget (CP-SAT "deterministic time" is independent of
     # machine speed), not a wall-clock limit: the published headline figures then
     # reproduce exactly on any machine, the same way the contention what-if does.
-    config = replace(_solver_config(), deterministic_time=0.5)
+    # A lighter budget (passed by the multi-seed robustness sweep) trades a little
+    # optimizer search for speed; the headline gains are structural, so the
+    # reduction holds.
+    config = replace(_solver_config(), deterministic_time=deterministic_time)
     close = config.day_close_minutes
     turnover = config.turnover_minutes
     grace = settings.on_time_grace_minutes

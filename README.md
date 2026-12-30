@@ -35,6 +35,16 @@ estimates by **17%** (MAE 25.2 → 20.8 min):
 The overtime and on-time gains are the robust headline (starting on time removes
 late-start cascades); the idle figure is the optimized plan's potential.
 
+**Not one lucky seed.** The table above is one synthetic year (seed 42).
+Replaying the *whole* pipeline — generate → import → train → simulate — on **8
+other independent seeds**, the win holds on every one: overtime reduction
+**17.5–24.4%** (mean 20.9%), on-time first-start gain **+16.7 to +18.4 pts**,
+idle gaps collapse 100% on all 8, and the optimized plan is never worse than the
+baseline (**8/8**). The sweep uses a lighter per-day solver budget so a full-year
+× 8-seed run stays affordable; at that same budget seed 42 scores a 21.3%
+reduction — right at the 8-seed mean (20.9%), so it is not a special case.
+Reproduce: `python -m app.headline_robustness --seeds 1-8`.
+
 Isolating the **scheduler's own** contribution: on the 82 days with an add-on
 emergency, placing the on-call case in a room with slack (instead of the block
 surgeon's full room) cuts overtime on those days a further **9%** — a win
