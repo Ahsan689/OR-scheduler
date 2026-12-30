@@ -190,7 +190,10 @@ def solve_day(
     else:
         solver.parameters.max_time_in_seconds = config.time_limit_seconds
     status = solver.solve(model)
-    if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+    # Compare as plain ints: ortools' typed stubs (shipped on Linux, not Windows)
+    # give the status enum and these constants different types, which mypy would
+    # otherwise flag as a non-overlapping comparison.
+    if int(status) not in (int(cp_model.OPTIMAL), int(cp_model.FEASIBLE)):
         raise InfeasibleScheduleError(
             f"no feasible schedule (solver status: {solver.status_name(status)})"
         )
