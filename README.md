@@ -45,6 +45,17 @@ baseline (**8/8**). The sweep uses a lighter per-day solver budget so a full-yea
 reduction — right at the 8-seed mean (20.9%), so it is not a special case.
 Reproduce: `python -m app.headline_robustness --seeds 1-8`.
 
+**Not a lucky compute budget, either.** The schedule is solved under a
+machine-independent *deterministic-time* budget. Sweeping that budget from **0.1
+to 1.0** per day on seed 42, the overtime reduction stays **21.1–23.5%** (mean
+22.2%): even the smallest budget (0.1) already captures 21.1% — within ~2.4
+points of the 23.5% it reaches at **10× the compute** — and the on-time gain is a
+flat **+19.0 pts** throughout. Warm-started from the naive plan, the optimizer is
+never worse (**6/6** budgets). The win is structural, not bought with search
+time. Reproduce: `python -m app.budget_sensitivity --seed 42`.
+
+![Headline gains vs solver compute budget](docs/charts/budget_sensitivity.png)
+
 The **duration model's** edge is just as consistent: across those same 8 seeds it
 beats the surgeons' own estimates by **13.5–17.3%** (mean 15.2%, MAE 25.0 → 21.2
 min) and wins on **every** one (8/8) — the prediction gain isn't seed-specific
