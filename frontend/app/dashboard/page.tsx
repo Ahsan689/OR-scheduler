@@ -54,6 +54,9 @@ export default function DashboardPage() {
           Synthetic data — not a clinical system.{" "}
           <a href="/schedule" className="underline">
             Schedule optimizer →
+          </a>{" "}
+          <a href="/audit" className="underline">
+            Audit trail →
           </a>
         </p>
       </header>

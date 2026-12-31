@@ -149,3 +149,47 @@ export async function editProposal(id: number, patch: ProposalPatch): Promise<Pr
     body: JSON.stringify(patch),
   });
 }
+
+// ---- Audit log ----
+
+export type AuditEvent = {
+  id: number;
+  actor: string;
+  action: string;
+  entity_type: string;
+  entity_id: number | null;
+  before: Record<string, unknown> | null;
+  after: Record<string, unknown> | null;
+  source: string;
+  created_at: string;
+};
+
+export type AuditListResponse = {
+  events: AuditEvent[];
+  total: number;
+  limit: number;
+  offset: number;
+};
+
+export type AuditQuery = {
+  entity_type?: string;
+  action?: string;
+  limit?: number;
+  offset?: number;
+};
+
+export async function fetchAudit(
+  query: AuditQuery = {},
+  signal?: AbortSignal,
+): Promise<AuditListResponse> {
+  const params = new URLSearchParams();
+  if (query.entity_type) params.set("entity_type", query.entity_type);
+  if (query.action) params.set("action", query.action);
+  if (query.limit != null) params.set("limit", String(query.limit));
+  if (query.offset != null) params.set("offset", String(query.offset));
+  const qs = params.toString();
+  return request<AuditListResponse>(`${API_URL}/audit${qs ? `?${qs}` : ""}`, {
+    signal,
+    headers: authHeaders(),
+  });
+}
