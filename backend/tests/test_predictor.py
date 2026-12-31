@@ -105,6 +105,15 @@ def test_train_and_apply_writes_predictions_audit_and_model(
 
     cases = list(session.scalars(select(Case)).all())
     assert all(c.predicted_duration_minutes is not None for c in cases)
+    # The confidence band is persisted alongside the median, and stays ordered.
+    assert all(c.predicted_lower_minutes is not None for c in cases)
+    assert all(c.predicted_upper_minutes is not None for c in cases)
+    assert all(
+        c.predicted_lower_minutes
+        <= c.predicted_duration_minutes
+        <= c.predicted_upper_minutes
+        for c in cases
+    )
 
     events = session.scalars(select(AuditEvent)).all()
     assert any(e.action == "predictions.train" for e in events)

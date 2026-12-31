@@ -3,6 +3,7 @@
 from datetime import UTC, date, datetime
 
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import Case, CaseStatus, Hospital, Procedure, Room, Surgeon
@@ -106,6 +107,47 @@ def test_procedure_accuracy(session: Session) -> None:
     assert tka.cases == 3
     assert tka.avg_estimate_minutes == round((90 + 100 + 480) / 3, 2)
     assert tka.avg_actual_minutes == round((120 + 90 + 490) / 3, 2)
+
+
+def _set_band(session: Session, ref: str, lower: int, median: int, upper: int) -> None:
+    case = next(c for c in session.scalars(select(Case)).all() if c.patient_ref == ref)
+    case.predicted_lower_minutes = lower
+    case.predicted_duration_minutes = median
+    case.predicted_upper_minutes = upper
+
+
+def test_procedure_prediction_band_and_coverage(session: Session) -> None:
+    _seed(session)
+    # Actuals are 120, 90, 490 for the three ran cases. Give two bands that
+    # cover their actual and one that does not, so coverage is 2/3.
+    _set_band(session, "P-00001", 100, 115, 130)  # covers 120
+    _set_band(session, "P-00002", 80, 95, 110)  # covers 90
+    _set_band(session, "P-00003", 400, 425, 450)  # misses 490
+    session.commit()
+
+    result = compute_dashboard(session)
+    tka = next(p for p in result.procedures if p.procedure_code == "TKA")
+
+    assert tka.predicted_cases == 3
+    assert tka.avg_predicted_minutes == round((115 + 95 + 425) / 3, 2)
+    assert tka.avg_predicted_lower_minutes == round((100 + 80 + 400) / 3, 2)
+    assert tka.avg_predicted_upper_minutes == round((130 + 110 + 450) / 3, 2)
+    assert tka.within_range_pct == 66.67
+
+    assert result.summary.predicted_cases == 3
+    assert result.summary.prediction_within_range_pct == 66.67
+
+
+def test_prediction_fields_default_to_zero_without_a_model(session: Session) -> None:
+    _seed(session)  # no predictions written
+    result = compute_dashboard(session)
+
+    assert result.summary.predicted_cases == 0
+    assert result.summary.prediction_within_range_pct == 0.0
+    tka = next(p for p in result.procedures if p.procedure_code == "TKA")
+    assert tka.predicted_cases == 0
+    assert tka.avg_predicted_minutes == 0.0
+    assert tka.within_range_pct == 0.0
 
 
 def test_empty_dataset_is_safe(session: Session) -> None:

@@ -61,6 +61,11 @@ class _ProcAcc:
     estimate_cases: int = 0
     actual_sum: float = 0.0
     overrun_sum: float = 0.0
+    predicted_cases: int = 0
+    predicted_sum: float = 0.0
+    predicted_lower_sum: float = 0.0
+    predicted_upper_sum: float = 0.0
+    within_range: int = 0
 
 
 @dataclass
@@ -122,6 +127,17 @@ def compute_dashboard(
             proc.estimate_cases += 1
             proc.estimate_sum += case.surgeon_estimate_minutes
             proc.overrun_sum += duration - case.surgeon_estimate_minutes
+        if (
+            case.predicted_duration_minutes is not None
+            and case.predicted_lower_minutes is not None
+            and case.predicted_upper_minutes is not None
+        ):
+            proc.predicted_cases += 1
+            proc.predicted_sum += case.predicted_duration_minutes
+            proc.predicted_lower_sum += case.predicted_lower_minutes
+            proc.predicted_upper_sum += case.predicted_upper_minutes
+            if case.predicted_lower_minutes <= duration <= case.predicted_upper_minutes:
+                proc.within_range += 1
 
     per_room: dict[str, _Agg] = defaultdict(_Agg)
     per_day: dict[date, _Agg] = defaultdict(_Agg)
@@ -148,6 +164,9 @@ def compute_dashboard(
         total_overrun += rd.overrun
         total_estimate_cases += rd.estimate_cases
 
+    total_predicted_cases = sum(p.predicted_cases for p in procedures.values())
+    total_within_range = sum(p.within_range for p in procedures.values())
+
     resolved_from = date_from or (min(all_dates) if all_dates else date.today())
     resolved_to = date_to or (max(all_dates) if all_dates else date.today())
 
@@ -164,6 +183,8 @@ def compute_dashboard(
         total_overtime_minutes=round(total.overtime),
         on_time_start_rate=_safe_div(total.on_time_days, total.room_days),
         avg_overrun_minutes_per_case=_safe_div(total_overrun, total_estimate_cases),
+        prediction_within_range_pct=_pct(total_within_range, total_predicted_cases),
+        predicted_cases=total_predicted_cases,
     )
 
     rooms = [
@@ -197,6 +218,15 @@ def compute_dashboard(
             avg_estimate_minutes=_safe_div(acc.estimate_sum, acc.estimate_cases),
             avg_actual_minutes=_safe_div(acc.actual_sum, acc.cases),
             avg_overrun_minutes=_safe_div(acc.overrun_sum, acc.estimate_cases),
+            predicted_cases=acc.predicted_cases,
+            avg_predicted_minutes=_safe_div(acc.predicted_sum, acc.predicted_cases),
+            avg_predicted_lower_minutes=_safe_div(
+                acc.predicted_lower_sum, acc.predicted_cases
+            ),
+            avg_predicted_upper_minutes=_safe_div(
+                acc.predicted_upper_sum, acc.predicted_cases
+            ),
+            within_range_pct=_pct(acc.within_range, acc.predicted_cases),
         )
         for code, acc in sorted(procedures.items())
     ]

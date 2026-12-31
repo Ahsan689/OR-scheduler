@@ -22,6 +22,10 @@ class DashboardSummary(BaseModel):
     total_overtime_minutes: int
     on_time_start_rate: float
     avg_overrun_minutes_per_case: float
+    # Share of ran cases whose actual duration fell inside the model's 10-90
+    # confidence band (the band's realised coverage). 0 when no case has a band.
+    prediction_within_range_pct: float
+    predicted_cases: int
 
 
 class RoomUtilization(BaseModel):
@@ -46,7 +50,7 @@ class DailyPoint(BaseModel):
 
 
 class ProcedureAccuracy(BaseModel):
-    """Estimate-vs-actual duration by procedure."""
+    """Estimate-vs-actual duration by procedure, with the model's band."""
 
     procedure_code: str
     procedure_name: str
@@ -54,6 +58,13 @@ class ProcedureAccuracy(BaseModel):
     avg_estimate_minutes: float
     avg_actual_minutes: float
     avg_overrun_minutes: float
+    # The model's median prediction and 10-90 confidence band, averaged over the
+    # procedure's cases that carry a prediction. 0 when none do (model not run).
+    predicted_cases: int
+    avg_predicted_minutes: float
+    avg_predicted_lower_minutes: float
+    avg_predicted_upper_minutes: float
+    within_range_pct: float
 
 
 class DashboardResponse(BaseModel):
