@@ -17,6 +17,8 @@ export type DashboardSummary = {
   total_overtime_minutes: number;
   on_time_start_rate: number;
   avg_overrun_minutes_per_case: number;
+  prediction_within_range_pct: number;
+  predicted_cases: number;
 };
 
 export type RoomUtilization = {
@@ -43,6 +45,11 @@ export type ProcedureAccuracy = {
   avg_estimate_minutes: number;
   avg_actual_minutes: number;
   avg_overrun_minutes: number;
+  predicted_cases: number;
+  avg_predicted_minutes: number;
+  avg_predicted_lower_minutes: number;
+  avg_predicted_upper_minutes: number;
+  within_range_pct: number;
 };
 
 export type DashboardResponse = {

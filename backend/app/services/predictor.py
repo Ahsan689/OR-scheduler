@@ -196,8 +196,13 @@ def train_predictor(
 
 
 def write_predictions(cases: list[Case], predictor: DurationPredictor) -> int:
-    """Write the median prediction to each case; returns how many were updated."""
-    _, median, _ = predictor.predict(cases)
-    for case, value in zip(cases, median, strict=True):
-        case.predicted_duration_minutes = round(value)
+    """Write the median prediction and its confidence band to each case.
+
+    Returns how many cases were updated.
+    """
+    lower, median, upper = predictor.predict(cases)
+    for case, lo, med, hi in zip(cases, lower, median, upper, strict=True):
+        case.predicted_duration_minutes = round(med)
+        case.predicted_lower_minutes = round(lo)
+        case.predicted_upper_minutes = round(hi)
     return len(cases)

@@ -21,6 +21,14 @@ function onTimeTone(value: number): "good" | "warning" | "critical" {
   return "critical";
 }
 
+// A 10–90 confidence band should contain ~80% of actuals. Well-calibrated when
+// coverage is near that; far below means the band is too tight.
+function coverageTone(pctValue: number): "good" | "warning" | "critical" {
+  if (pctValue >= 70) return "good";
+  if (pctValue >= 50) return "warning";
+  return "critical";
+}
+
 export default function DashboardPage() {
   const [state, setState] = useState<State>({ kind: "loading" });
 
@@ -107,6 +115,13 @@ function DashboardView({ data }: { data: DashboardResponse }) {
           label="Avg overrun / case"
           value={minutes(summary.avg_overrun_minutes_per_case)}
         />
+        {summary.predicted_cases > 0 && (
+          <KpiCard
+            label="Prediction coverage"
+            value={pct(summary.prediction_within_range_pct)}
+            tone={coverageTone(summary.prediction_within_range_pct)}
+          />
+        )}
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -129,7 +144,10 @@ function DashboardView({ data }: { data: DashboardResponse }) {
         <RoomsTable rooms={rooms} />
       </Panel>
 
-      <Panel title="Procedures" subtitle="Duration accuracy by procedure">
+      <Panel
+        title="Procedures"
+        subtitle="Surgeon estimate vs model prediction (with 10–90 confidence band) vs actual"
+      >
         <ProceduresTable procedures={procedures} />
       </Panel>
     </div>
@@ -180,23 +198,42 @@ function ProceduresTable({
             <th className="py-2 pr-4">Procedure</th>
             <th className="py-2 pr-4">Cases</th>
             <th className="py-2 pr-4">Est (avg)</th>
+            <th className="py-2 pr-4">Predicted</th>
+            <th className="py-2 pr-4">90% band</th>
+            <th className="py-2 pr-4">In range</th>
             <th className="py-2 pr-4">Actual (avg)</th>
             <th className="py-2 pr-4">Overrun</th>
           </tr>
         </thead>
         <tbody>
-          {procedures.map((p) => (
-            <tr
-              key={p.procedure_code}
-              className="border-t border-black/5 dark:border-white/5"
-            >
-              <td className="py-2 pr-4 font-medium">{p.procedure_name}</td>
-              <td className="py-2 pr-4">{p.cases}</td>
-              <td className="py-2 pr-4">{minutes(p.avg_estimate_minutes)}</td>
-              <td className="py-2 pr-4">{minutes(p.avg_actual_minutes)}</td>
-              <td className="py-2 pr-4">{minutes(p.avg_overrun_minutes)}</td>
-            </tr>
-          ))}
+          {procedures.map((p) => {
+            const hasModel = p.predicted_cases > 0;
+            return (
+              <tr
+                key={p.procedure_code}
+                className="border-t border-black/5 dark:border-white/5"
+              >
+                <td className="py-2 pr-4 font-medium">{p.procedure_name}</td>
+                <td className="py-2 pr-4">{p.cases}</td>
+                <td className="py-2 pr-4">{minutes(p.avg_estimate_minutes)}</td>
+                <td className="py-2 pr-4">
+                  {hasModel ? minutes(p.avg_predicted_minutes) : "—"}
+                </td>
+                <td className="py-2 pr-4 whitespace-nowrap opacity-80">
+                  {hasModel
+                    ? `${Math.round(p.avg_predicted_lower_minutes)}–${Math.round(
+                        p.avg_predicted_upper_minutes,
+                      )}m`
+                    : "—"}
+                </td>
+                <td className="py-2 pr-4">
+                  {hasModel ? pct(p.within_range_pct) : "—"}
+                </td>
+                <td className="py-2 pr-4">{minutes(p.avg_actual_minutes)}</td>
+                <td className="py-2 pr-4">{minutes(p.avg_overrun_minutes)}</td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

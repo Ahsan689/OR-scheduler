@@ -52,6 +52,9 @@ class Case(Base, TimestampMixin):
     # The surgeon's own estimate (often optimistic) vs. the model's prediction.
     surgeon_estimate_minutes: Mapped[int | None] = mapped_column(default=None)
     predicted_duration_minutes: Mapped[int | None] = mapped_column(default=None)
+    # The model's 10th/90th-percentile confidence band around the median above.
+    predicted_lower_minutes: Mapped[int | None] = mapped_column(default=None)
+    predicted_upper_minutes: Mapped[int | None] = mapped_column(default=None)
 
     status: Mapped[CaseStatus] = mapped_column(
         Enum(CaseStatus), default=CaseStatus.SCHEDULED, nullable=False
